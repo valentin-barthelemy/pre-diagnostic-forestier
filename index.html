@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pré-diagnostic forestier</title>
+<meta name="description" content="Outil privé de pré-diagnostic de forêts françaises à partir des données publiques. Accès sur demande.">
+<style>
+:root {
+  --fond: #F6F4EE; --carte: #FFFFFF; --texte: #1E2A23; --doux: #5B6B61; --vert: #2F6B4F; --vert-fonce: #1F4D38;
+  --vert-clair: #DCE8DF; --ambre: #B7791F; --ambre-clair: #FBF1DC; --bordure: #E2DED2; --ombre: rgba(30, 42, 35, .07);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fond: #121915; --carte: #1A231E; --texte: #E8EEE9; --doux: #A3B2A8; --vert: #7FBF98; --vert-fonce: #A9D7B9;
+    --vert-clair: #22352A; --ambre: #E3B65B; --ambre-clair: #2E2617; --bordure: #2C3A31; --ombre: rgba(0, 0, 0, .35);
+  }
+}
+:root[data-theme="dark"] {
+  --fond: #121915; --carte: #1A231E; --texte: #E8EEE9; --doux: #A3B2A8; --vert: #7FBF98; --vert-fonce: #A9D7B9;
+  --vert-clair: #22352A; --ambre: #E3B65B; --ambre-clair: #2E2617; --bordure: #2C3A31; --ombre: rgba(0, 0, 0, .35);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--texte); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.conteneur { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+header.bandeau { background: linear-gradient(120deg, #1F4D38 0%, #2F6B4F 55%, #5E8C61 100%); color: #F7FAF5; padding: 56px 0 48px; }
+.surtitre { text-transform: uppercase; letter-spacing: .14em; font-size: .78rem; opacity: .85; }
+h1 { font-size: clamp(1.9rem, 4.5vw, 2.9rem); line-height: 1.12; margin: 8px 0 14px; }
+.chapeau { font-size: 1.12rem; max-width: 640px; opacity: .95; }
+.actions { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 12px; }
+.bouton { display: inline-block; border-radius: 999px; padding: 12px 22px; font-weight: 700; text-decoration: none; border: 0; cursor: pointer; font-size: 1rem; }
+.bouton.principal { background: #E3B65B; color: #1F2A23; }
+.bouton.secondaire { background: rgba(255, 255, 255, .12); color: #F7FAF5; border: 1px solid rgba(255, 255, 255, .35); }
+.bouton:hover { filter: brightness(1.06); }
+.prive { display: inline-block; margin-top: 18px; font-size: .86rem; background: rgba(255, 255, 255, .12); border-radius: 999px; padding: 4px 12px; }
+section { padding: 44px 0 8px; }
+h2 { font-size: 1.5rem; color: var(--vert-fonce); margin: 0 0 6px; }
+.sous { color: var(--doux); margin: 0 0 22px; }
+.grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.carte { background: var(--carte); border: 1px solid var(--bordure); border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px var(--ombre); }
+.carte h3 { margin: 0 0 6px; font-size: 1.02rem; color: var(--vert-fonce); }
+.carte p { margin: 0; color: var(--doux); font-size: .94rem; }
+.etapes { counter-reset: etape; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.etape { background: var(--carte); border: 1px solid var(--bordure); border-radius: 14px; padding: 18px 18px 18px 58px; position: relative; }
+.etape::before { counter-increment: etape; content: counter(etape); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--vert); color: var(--carte); display: grid; place-items: center; font-weight: 700; }
+.etape strong { display: block; color: var(--vert-fonce); }
+.etape span { color: var(--doux); font-size: .94rem; }
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.chiffre .etiquette { text-transform: uppercase; letter-spacing: .06em; font-size: .76rem; color: var(--doux); }
+.chiffre .valeur { font-size: 1.5rem; font-weight: 750; color: var(--vert-fonce); margin: 2px 0; font-variant-numeric: tabular-nums; }
+.chiffre .fourchette { font-size: .86rem; color: var(--doux); }
+.pastille { display: inline-block; font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; margin-top: 8px;
+  background: var(--ambre-clair); color: var(--ambre); border: 1px solid color-mix(in srgb, var(--ambre) 40%, transparent); }
+.sources { display: flex; flex-wrap: wrap; gap: 8px; }
+.sources span { background: var(--vert-clair); color: var(--vert-fonce); border-radius: 999px; padding: 4px 12px; font-size: .86rem; }
+.mention { background: var(--ambre-clair); border-left: 4px solid var(--ambre); border-radius: 10px; padding: 12px 16px; color: var(--texte); margin-top: 18px; }
+form { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+label { display: grid; gap: 6px; font-weight: 600; font-size: .92rem; }
+input, select, textarea { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--bordure); background: var(--fond); color: var(--texte); }
+textarea { min-height: 110px; resize: vertical; }
+.pleine { grid-column: 1 / -1; }
+.note { font-size: .84rem; color: var(--doux); }
+#demande .bouton.principal { justify-self: start; }
+footer { color: var(--doux); font-size: .84rem; padding: 40px 0 36px; }
+@media (max-width: 560px) { header.bandeau { padding: 40px 0 34px; } }
+</style>
+</head>
+<body>
+<header class="bandeau">
+  <div class="conteneur">
+    <div class="surtitre">Outil privé · accès sur demande</div>
+    <h1>Pré-diagnostic forestier</h1>
+    <p class="chapeau">Désignez une forêt française et obtenez en quelques minutes un pré-diagnostic complet&nbsp;: peuplement, sol et climat, santé, exploitation, règles, marchés, risques et valeur, chaque chiffre avec sa fourchette et sa source.</p>
+    <div class="actions">
+      <a class="bouton principal" href="#demande">Demander l'accès</a>
+      <a class="bouton secondaire" href="#exemple">Voir un exemple</a>
+    </div>
+    <span class="prive">Accès réservé aux personnes invitées</span>
+  </div>
+</header>
+
+<main class="conteneur">
+  <section>
+    <h2>Comment ça marche</h2>
+    <p class="sous">Trois étapes, sans rien installer.</p>
+    <div class="etapes">
+      <div class="etape"><strong>Trouver la forêt</strong><span>Tapez une commune : la carte montre les forêts publiques autour, avec leur composition au survol. Ou saisissez des parcelles cadastrales.</span></div>
+      <div class="etape"><strong>Lancer l'analyse</strong><span>L'outil rassemble les données publiques de la forêt et fait tourner ses modèles.</span></div>
+      <div class="etape"><strong>Lire le pré-diagnostic</strong><span>Chaque valeur se déplie pour montrer son calcul et ses sources ; un rapport PDF résume le tout.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ce que contient le pré-diagnostic</h2>
+    <p class="sous">Quatorze volets, du terrain jusqu'à la valeur.</p>
+    <div class="grille">
+      <div class="carte"><h3>Peuplement</h3><p>Composition, hauteur des arbres mesurée au laser (LiDAR) et volume de bois sur pied.</p></div>
+      <div class="carte"><h3>Sol et climat</h3><p>Relief, réserve en eau du sol, sécheresses passées et climat attendu en 2030, 2050 et 2100.</p></div>
+      <div class="carte"><h3>Santé</h3><p>Dépérissement détecté par satellite, exposition aux scolytes.</p></div>
+      <div class="carte"><h3>Exploitation</h3><p>Distance aux routes, accès des engins de débardage, scieries proches.</p></div>
+      <div class="carte"><h3>Règles et fiscalité</h3><p>Zonages protégés, urbanisme, obligations de gestion, transmission et IFI.</p></div>
+      <div class="carte"><h3>Marchés</h3><p>Prix des ventes de forêts voisines, prix du bois, revenus annexes et carbone.</p></div>
+      <div class="carte"><h3>Risques</h3><p>Mortalité, tempêtes, incendies et pertes attendues dans les mauvaises années.</p></div>
+      <div class="carte"><h3>Valeur</h3><p>Valeur de marché, valeur d'avenir du peuplement, essences à replanter selon le climat futur.</p></div>
+    </div>
+  </section>
+
+  <section id="exemple">
+    <h2>Exemple : forêt communale de Cuis (Marne)</h2>
+    <p class="sous">57 ha, 25 parcelles, mélange de feuillus et de résineux. Chiffres du pré-diagnostic, avec leur fourchette.</p>
+    <div class="chiffres">
+      <div class="carte chiffre"><div class="etiquette">Valeur de marché</div><div class="valeur">363 300 €</div><div class="fourchette">de 224 400 € à 596 900 €</div><span class="pastille">Estimé par un modèle</span></div>
+      <div class="carte chiffre"><div class="etiquette">Prix attendu</div><div class="valeur">6 356 €/ha</div><div class="fourchette">de 3 926 à 10 421 €/ha</div><span class="pastille">Estimé par un modèle</span></div>
+      <div class="carte chiffre"><div class="etiquette">Volume de bois</div><div class="valeur">174 m³/ha</div><div class="fourchette">de 141 à 214 m³/ha</div><span class="pastille">Estimé par un modèle</span></div>
+      <div class="carte chiffre"><div class="etiquette">Température vers 2100</div><div class="valeur">13,4 °C</div><div class="fourchette">de 12,9 à 13,8 °C, contre 10,9 °C en 1991-2020</div><span class="pastille">Estimé par un modèle</span></div>
+    </div>
+    <div class="mention">Pré-diagnostic établi à partir de données publiques. Ce n'est pas une expertise forestière.</div>
+  </section>
+
+  <section>
+    <h2>D'où viennent les données</h2>
+    <p class="sous">Uniquement des sources publiques, citées et datées pour chaque chiffre.</p>
+    <div class="sources">
+      <span>Cadastre (IGN)</span><span>BD Forêt (IGN)</span><span>LiDAR HD (IGN)</span><span>Inventaire forestier national</span>
+      <span>ERA5-Land (Copernicus)</span><span>Atlas climatique Copernicus</span><span>Ventes DVF</span><span>Safer</span>
+      <span>France Bois Forêt</span><span>Agreste</span><span>Sentinel-2</span><span>Légifrance</span>
+    </div>
+  </section>
+
+  <section id="demande">
+    <h2>Demander l'accès</h2>
+    <p class="sous">L'outil est privé. Remplissez ce formulaire : votre messagerie s'ouvre avec la demande prête à envoyer, et vous recevez une invitation par e-mail si elle est acceptée.</p>
+    <form class="carte" id="formulaire">
+      <label>Nom<input name="nom" required autocomplete="name"></label>
+      <label>E-mail pour l'invitation<input name="email" type="email" required autocomplete="email"></label>
+      <label>Vous êtes
+        <select name="profil">
+          <option>Propriétaire forestier</option><option>Acheteur ou investisseur</option>
+          <option>Professionnel de la forêt</option><option>Autre</option>
+        </select>
+      </label>
+      <label>Forêt ou commune qui vous intéresse (facultatif)<input name="foret"></label>
+      <label class="pleine">Message (facultatif)<textarea name="message"></textarea></label>
+      <button class="bouton principal" type="submit">Préparer ma demande</button>
+      <p class="note pleine" id="etat">Aucune donnée n'est enregistrée par cette page : tout passe par votre propre messagerie.</p>
+    </form>
+  </section>
+</main>
+
+<footer class="conteneur">Pré-diagnostic forestier · outil personnel en cours de développement · données publiques françaises</footer>
+
+<script>
+const CONTACT = "valentin.barth2003@gmail.com";
+const formulaire = document.getElementById("formulaire");
+const etat = document.getElementById("etat");
+formulaire.addEventListener("submit", (evenement) => {
+  evenement.preventDefault();
+  const champs = new FormData(formulaire);
+  if (!CONTACT) {
+    etat.textContent = "Adresse de contact pas encore configurée : la demande ne peut pas être envoyée pour l'instant.";
+    return;
+  }
+  const corps = [
+    `Nom : ${champs.get("nom")}`, `E-mail pour l'invitation : ${champs.get("email")}`, `Profil : ${champs.get("profil")}`,
+    `Forêt ou commune : ${champs.get("foret") || "-"}`, "", champs.get("message") || "",
+  ].join("\n");
+  window.location.href = `mailto:${CONTACT}?subject=${encodeURIComponent("Demande d'accès au pré-diagnostic forestier")}&body=${encodeURIComponent(corps)}`;
+  etat.textContent = "Votre messagerie s'est ouverte avec la demande : il reste à l'envoyer.";
+});
+</script>
+</body>
+</html>
